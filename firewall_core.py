@@ -88,10 +88,10 @@ def collect_events_after(record_id):
     script = r"""
 $ErrorActionPreference = 'Stop'
 $after = __RECORD_ID__
-$xpath = "*[System[(EventID=5156) and (EventRecordID > $after)]]"
+$xpath = "*[System[(EventID=5156) and (EventRecordID > $after) and TimeCreated[timediff(@SystemTime) <= 330000]] and EventData[Data[@Name='Direction']='%%14593']]"
 try {
     $items = @(Get-WinEvent -LogName 'Security' -FilterXPath $xpath `
-        -MaxEvents 1001 -ErrorAction Stop)
+        -MaxEvents 1000 -Oldest -ErrorAction Stop)
 }
 catch {
     if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') {
@@ -103,7 +103,18 @@ catch {
 }
 
 if ($items.Count -gt 1000) {
-    throw 'More than 1000 unprocessed connection events were found; refusing to skip events.'
+    $items = @($items | Sort-Object RecordId | Select-Object -First 1000)
+}
+
+$processPaths = @{}
+foreach ($process in (Get-Process -ErrorAction SilentlyContinue)) {
+    try {
+        if ($process.Path) {
+            $processPaths[[int]$process.Id] = [string]$process.Path
+        }
+    }
+    catch {
+    }
 }
 
 $result = foreach ($item in ($items | Sort-Object RecordId)) {
@@ -121,13 +132,13 @@ $result = foreach ($item in ($items | Sort-Object RecordId)) {
         else {
             $processId = [int]$fields.ProcessID
         }
-        $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
-        if ($process -and $process.Path) {
+        $currentPath = $processPaths[$processId]
+        if ($currentPath) {
             $reportedName = [IO.Path]::GetFileName([string]$fields.Application)
-            $currentName = [IO.Path]::GetFileName([string]$process.Path)
+            $currentName = [IO.Path]::GetFileName([string]$currentPath)
             if ($reportedName -and
                 [string]::Equals($reportedName, $currentName, [StringComparison]::OrdinalIgnoreCase)) {
-                $applicationPath = [string]$process.Path
+                $applicationPath = [string]$currentPath
             }
         }
     }
@@ -150,7 +161,7 @@ else {
     ConvertTo-Json -InputObject @($result) -Compress -Depth 4
 }
 """.replace("__RECORD_ID__", str(record_id))
-    output = _run_powershell(script, timeout=60)
+    output = _run_powershell(script, timeout=180)
     if not output:
         return []
 

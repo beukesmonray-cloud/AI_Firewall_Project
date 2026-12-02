@@ -8,6 +8,7 @@ $backupPath = Join-Path $backupDirectory 'firewall-profile-backup.json'
 $loggingBackupPath = Join-Path $backupDirectory 'firewall-logging-backup.json'
 $auditBackupPath = Join-Path $backupDirectory 'connection-audit-backup.json'
 $auditSubcategoryGuid = '{0CCE9226-69AE-11D9-BED3-505054503030}'
+$auditSubcategoryGuidNormalized = $auditSubcategoryGuid -replace '[{}]', ''
 
 function Get-ConnectionAuditState {
     $output = & auditpol.exe /get /subcategory:$auditSubcategoryGuid /r
@@ -16,7 +17,7 @@ function Get-ConnectionAuditState {
     }
 
     $row = $output | ConvertFrom-Csv |
-        Where-Object { ($_.'Subcategory GUID' -replace '[{}]', '') -eq $auditSubcategoryGuid } |
+        Where-Object { ($_.'Subcategory GUID' -replace '[{}]', '') -eq $auditSubcategoryGuidNormalized } |
         Select-Object -First 1
     if (-not $row) {
         throw 'Could not identify the Filtering Platform Connection audit policy row.'

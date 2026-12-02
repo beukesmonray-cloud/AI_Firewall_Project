@@ -1,0 +1,3 @@
+# Keep shell scripts LF so they run correctly on Linux/pfSense
+*.sh text eol=lf
+ollama.conf text eol=lf
