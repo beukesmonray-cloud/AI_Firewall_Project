@@ -1,1 +1,48 @@
-{}
+{
+  "schema_version": 1,
+  "project": "AI_Firewall_Project",
+  "edition": "kali",
+  "description": "Known-good baseline for the Kali nftables edition. Informational reference; not consumed at runtime.",
+  "nftables": {
+    "table": "ai_firewall",
+    "family": "inet",
+    "inbound_policy": "drop",
+    "outbound_policy": "accept",
+    "allow": ["loopback", "established", "related", "icmp", "ssh-rate-limited"],
+    "rate_limited_ssh": true,
+    "probe_table": "probes",
+    "block_timeout_seconds": 300
+  },
+  "semantic": {
+    "threshold": 80,
+    "use_ollama": true,
+    "ollama_url": "http://127.0.0.1:11434/api/generate",
+    "ollama_model": "llama3.2:1b",
+    "ollama_timeout": 60,
+    "deterministic_fallback": true
+  },
+  "crypto": {
+    "ssh_ciphers": ["chacha20-poly1305@openssh.com", "aes256-gcm@openssh.com", "aes256-ctr"],
+    "ssh_macs": ["hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com"],
+    "kex_mlkem_opportunistic": true,
+    "key_only_root_ssh_when_keys_present": true,
+    "openssl_security_level": 2
+  },
+  "auth": {
+    "password_hash": "sha512",
+    "min_password_length": 14,
+    "lock_after_failures": true
+  },
+  "pfSense": {
+    "anchor": "ai_firewall",
+    "anchor_block_only": true,
+    "no_pass_rules": true,
+    "filter_hook": true,
+    "ollama_url": "http://10.0.2.2:11434/api/generate",
+    "ollama_conf": "/etc/ai-firewall/ollama.conf"
+  },
+  "known_good_versions": {
+    "script": "1.0.0",
+    "ollama_model": "llama3.2:1b"
+  }
+}
